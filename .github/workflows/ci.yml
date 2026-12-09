@@ -56,3 +56,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the local image
         run: docker build -t trailmix:ci .
+      - name: Smoke test embedded timezone data
+        timeout-minutes: 1
+        run: |
+          # Hide Go's filesystem timezone sources so startup must use embedded tzdata.
+          status=0
+          output=$(docker run --rm --network none \
+            --env ZONEINFO= --env GOROOT=/nonexistent \
+            --tmpfs /usr/share/zoneinfo --tmpfs /usr/share/lib/zoneinfo \
+            --tmpfs /usr/lib/locale/TZ --tmpfs /etc/zoneinfo \
+            trailmix:ci 2>&1) || status=$?
+          printf '%s\n' "$output"
+          # The timezone loads during package initialization, before config validation.
+          [[ "$status" -eq 1 && "$output" == *"failed to load config: DATABASE_URL is required"* ]]
