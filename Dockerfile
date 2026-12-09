@@ -41,7 +41,7 @@ WORKDIR /app
 
 # wget is what the Compose healthcheck runs. Busybox in this image does not
 # provide it.
-RUN apk add --no-cache ca-certificates tzdata wget
+RUN apk add --no-cache ca-certificates wget
 
 COPY --from=builder /out/trailmix ./trailmix
 # A one-off migrate service runs this before the app on `docker compose up`.
