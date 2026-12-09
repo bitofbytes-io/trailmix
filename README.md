@@ -75,7 +75,7 @@ make migrate
 make run
 ```
 
-`make build` writes `bin/trailmix`. `make test` regenerates Templ and CSS, then runs `go test -race ./...`.
+`make build` writes `bin/trailmix`. `make test` regenerates Templ and CSS, then runs `go test -race ./...`. The race detector needs cgo, so install a C compiler (for example `gcc`) before running it.
 
 Repository and migration tests skip unless `TRAILMIX_TEST_DATABASE_URL` is set. They create a schema, migrate it, and drop it. Point the variable at the Compose database:
 
