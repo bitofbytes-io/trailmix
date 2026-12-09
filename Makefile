@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 TEMPL_VERSION := $(shell go list -m -f '{{.Version}}' github.com/a-h/templ)
 TEMPL := go run github.com/a-h/templ/cmd/templ@$(TEMPL_VERSION)
-.PHONY: help configure-image ensure-image-tag run build test docker-buildx tail-watch tail-prod migrate migrate-down migrate-status templ templ-watch up down
+.PHONY: help configure-image run build test tail-watch tail-prod migrate migrate-down migrate-status templ templ-watch up down
 
 # Include local.mk for local environment variables (DATABASE_URL, etc.)
 -include local.mk
@@ -11,11 +11,7 @@ configure-image:
 	$(eval REVISION ?= $(shell git rev-parse HEAD 2>/dev/null))
 	$(eval TAG ?= $(if $(SHORT_SHA),$(SHORT_SHA),dev))
 	$(eval VERSION ?= $(TAG))
-	$(eval SOURCE_URL ?= https://github.com/bitofbytes-io/trailmix)
 	@true
-
-ensure-image-tag: configure-image
-	@test -n "$(strip $(SHORT_SHA))" || (echo "Unable to determine git short SHA. Commit your work before building images." >&2; exit 1)
 
 # Templ code generation
 templ: ## Generate Go code from templ files
@@ -60,20 +56,6 @@ up: ## Build and start the app and PostGIS (seeded sample data)
 
 down: ## Stop the local app and PostGIS
 	docker compose down
-
-# Docker (production image). CI would set METADATA_FILE to read the pushed digest.
-# PLATFORMS defaults to arm64, matching the other BitOfBytes app images.
-docker-buildx: ensure-image-tag templ tail-prod ## Build and push the arm64 image using buildx
-	docker buildx build \
-		--platform $(if $(PLATFORMS),$(PLATFORMS),linux/arm64/v8) \
-		--build-arg VERSION=$(VERSION) \
-		--build-arg REVISION=$(REVISION) \
-		--build-arg SOURCE_URL=$(SOURCE_URL) \
-		--tag $(REGISTRY)/$(IMAGE_REPO):$(TAG) \
-		--tag $(REGISTRY)/$(IMAGE_REPO):latest \
-		$(if $(METADATA_FILE),--metadata-file "$(METADATA_FILE)") \
-		--push \
-		.
 
 help: ## Show this help menu
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make <target>\n\nTargets:\n"} /^[a-zA-Z0-9_.-]+:.*##/ {printf "  %-20s %s\n", $$1, $$2} END {printf "\n"}' $(MAKEFILE_LIST)
