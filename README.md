@@ -45,7 +45,7 @@ The database listens on `127.0.0.1:5432`. The local password is the default `tra
 | `MAP_STYLE_URL` | No | MapLibre style URL. Defaults to the OpenFreeMap Liberty style. |
 | `MAP_ATTRIBUTION` | No | Credit line shown on the map. Defaults to the OpenFreeMap / OpenStreetMap credit. |
 
-The database image is `postgis/postgis:17-3.6-alpine` (PostgreSQL 17 and PostGIS 3.6). A volume created by the older plain `postgres:17-alpine` image usually starts, because the major version matches. If it refuses to start, `docker compose down -v` drops that volume and the log entries in it.
+The database image is `postgis/postgis:18-3.6-alpine` (PostgreSQL 18 and PostGIS 3.6). A volume created by an older PostgreSQL major version (such as the earlier `postgis/postgis:17-3.6-alpine` or plain `postgres:17-alpine` images) will not start under 18. `docker compose down -v` drops that volume and the log entries in it.
 
 `DATABASE_URL_FILE` and `/run/secrets/trailmix_database_url` are also read, for the same file-secret pattern as the other apps. Do not commit a real URL.
 
@@ -58,7 +58,7 @@ Requirements:
 - Go 1.26.11 (the `go` directive in `go.mod`)
 - The [Tailwind CSS standalone CLI](https://github.com/tailwindlabs/tailwindcss/releases) v4.3.0 on your `PATH`, named `tailwindcss`
 - [Goose](https://github.com/pressly/goose) for `make migrate`
-- PostgreSQL 17 with PostGIS 3.6 (the Compose database image)
+- PostgreSQL 18 with PostGIS 3.6 (the Compose database image)
 
 Templ is run with `go run` from the module version. Generated `*_templ.go` files and `static/styles.css` are gitignored.
 
@@ -75,7 +75,7 @@ make migrate
 make run
 ```
 
-`make build` writes `bin/trailmix`. `make test` regenerates Templ and CSS, then runs `go test ./...`.
+`make build` writes `bin/trailmix`. `make test` regenerates Templ and CSS, then runs `go test -v -race ./...`. The race detector needs cgo, so install a C compiler (for example `gcc`) before running it.
 
 Repository and migration tests skip unless `TRAILMIX_TEST_DATABASE_URL` is set. They create a schema, migrate it, and drop it. Point the variable at the Compose database:
 
@@ -84,7 +84,7 @@ export TRAILMIX_TEST_DATABASE_URL='postgres://trailmix:trailmix@127.0.0.1:5432/t
 make test
 ```
 
-CI runs the same tests against PostgreSQL 17 with PostGIS, then `gofmt` / golangci-lint, `go vet`, `govulncheck`, a race run, and `docker build`.
+CI runs the same tests against PostgreSQL 18 with PostGIS, then `gofmt` / golangci-lint (which includes `govet`), `govulncheck`, and `docker build`. The tests run once, under `-race`.
 
 ## Map provider
 
