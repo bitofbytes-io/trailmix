@@ -75,7 +75,7 @@ make migrate
 make run
 ```
 
-`make build` writes `bin/trailmix`. `make test` regenerates Templ and CSS, then runs `go test ./...`.
+`make build` writes `bin/trailmix`. `make test` regenerates Templ and CSS, then runs `go test -race ./...`.
 
 Repository and migration tests skip unless `TRAILMIX_TEST_DATABASE_URL` is set. They create a schema, migrate it, and drop it. Point the variable at the Compose database:
 
@@ -84,7 +84,7 @@ export TRAILMIX_TEST_DATABASE_URL='postgres://trailmix:trailmix@127.0.0.1:5432/t
 make test
 ```
 
-CI runs the same tests against PostgreSQL 17 with PostGIS, then `gofmt` / golangci-lint, `go vet`, `govulncheck`, a race run, and `docker build`.
+CI runs the same tests against PostgreSQL 17 with PostGIS, then `gofmt` / golangci-lint (which includes `govet`), `govulncheck`, and `docker build`. The tests run once, under `-race`.
 
 ## Map provider
 
