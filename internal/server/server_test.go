@@ -63,18 +63,13 @@ func TestCrossOriginProtection(t *testing.T) {
 	logs := &fakeLogs{}
 	router := New(&config.Config{}, pingOK{}, store, logs, nil).Router()
 	path := "/trails/" + trail.ID.String() + "/log"
+	fields := map[string]string{"visited_on": "2026-10-01"}
 
 	for name, headers := range map[string]map[string]string{
 		"cross-site fetch metadata": {"Sec-Fetch-Site": "cross-site"},
 		"foreign origin":            {"Origin": "http://evil.test"},
 	} {
-		req := httptest.NewRequest(http.MethodPost, "http://example.test"+path, nil)
-		req.Host = "example.test"
-		for k, v := range headers {
-			req.Header.Set(k, v)
-		}
-		rec := httptest.NewRecorder()
-		router.ServeHTTP(rec, req)
+		rec := postFormWithHeaders(t, router, path, fields, headers)
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("%s post = %d, want 403", name, rec.Code)
 		}
@@ -89,7 +84,7 @@ func TestCrossOriginProtection(t *testing.T) {
 		"no headers":     {},
 	} {
 		before := len(logs.entries)
-		rec := postFormWithHeaders(t, router, path, map[string]string{"visited_on": "2026-10-01"}, headers)
+		rec := postFormWithHeaders(t, router, path, fields, headers)
 		if rec.Code != http.StatusSeeOther {
 			t.Fatalf("%s post = %d, want 303\n%s", name, rec.Code, rec.Body.String())
 		}
