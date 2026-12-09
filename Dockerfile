@@ -47,7 +47,6 @@ COPY --from=builder /out/trailmix ./trailmix
 # A one-off migrate service runs this before the app on `docker compose up`.
 COPY --from=builder /out/trailmix-migrate ./trailmix-migrate
 COPY --from=builder /src/static ./static
-COPY migrations ./migrations
 
 RUN addgroup -S trailmix \
     && adduser -S -G trailmix trailmix \
