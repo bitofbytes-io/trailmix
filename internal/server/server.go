@@ -54,11 +54,12 @@ func New(cfg *config.Config, db handler.Pinger, trails repository.TrailStore, lo
 // Router returns the chi router.
 func (s *Server) Router() http.Handler {
 	r := chi.NewRouter()
+	csrf := http.NewCrossOriginProtection()
 	r.Use(middleware.SecurityHeaders(s.cfg.SecureCookies))
 	r.Use(chimw.RequestID)
 	r.Use(middleware.Logger)
 	r.Use(chimw.Recoverer)
-	r.Use(middleware.SameOrigin)
+	r.Use(csrf.Handler)
 
 	const staticCacheControl = "public, max-age=86400"
 	fileServer := http.FileServer(http.Dir("static"))

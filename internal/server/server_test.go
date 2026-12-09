@@ -51,17 +51,53 @@ func TestRouterHomeSearchAndRandom(t *testing.T) {
 		t.Fatal("random route was handled as a trail id")
 	}
 
-	blocked := httptest.NewRequest(http.MethodPost, "/trails/"+bond.ID.String()+"/log", nil)
-	blocked.Host = "example.test"
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, blocked)
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("cross-origin post = %d", rec.Code)
-	}
-
 	health := get(t, router, "/health")
 	if health.Code != http.StatusOK || health.Body.String() != "ok" {
 		t.Fatalf("health = %d %q", health.Code, health.Body.String())
+	}
+}
+
+func TestCrossOriginProtection(t *testing.T) {
+	trail := fakeTrail("Hemlock Bluffs Loop", model.DogProhibited, 1.3)
+	store := &fakeTrails{trails: []model.Trail{trail}}
+	logs := &fakeLogs{}
+	router := New(&config.Config{}, pingOK{}, store, logs, nil).Router()
+	path := "/trails/" + trail.ID.String() + "/log"
+
+	for name, headers := range map[string]map[string]string{
+		"cross-site fetch metadata": {"Sec-Fetch-Site": "cross-site"},
+		"foreign origin":            {"Origin": "http://evil.test"},
+	} {
+		req := httptest.NewRequest(http.MethodPost, "http://example.test"+path, nil)
+		req.Host = "example.test"
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("%s post = %d, want 403", name, rec.Code)
+		}
+	}
+	if len(logs.entries) != 0 {
+		t.Fatal("cross-site post was stored")
+	}
+
+	for name, headers := range map[string]map[string]string{
+		"same origin":    {"Origin": "http://example.test"},
+		"fetch metadata": {"Sec-Fetch-Site": "same-origin"},
+	} {
+		req := httptest.NewRequest(http.MethodPost, "http://example.test"+path, strings.NewReader("visited_on=2026-10-01"))
+		req.Host = "example.test"
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		if rec.Code == http.StatusForbidden {
+			t.Fatalf("%s post was rejected", name)
+		}
 	}
 }
 
