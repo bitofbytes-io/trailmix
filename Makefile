@@ -52,7 +52,7 @@ migrate-status: ## Show migration status
 
 # Testing
 test: templ tail-prod ## Generate assets and run Go tests
-	go test -race ./...
+	go test -v -race ./...
 
 # Local stack: app and PostGIS, with sample trails seeded by migrations.
 up: ## Build and start the app and PostGIS (seeded sample data)
