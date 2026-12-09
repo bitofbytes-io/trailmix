@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	_ "time/tzdata" // embed the zone database so the lookup below cannot depend on the host image
 	"unicode/utf8"
 
 	"github.com/bitofbytes-io/trailmix/internal/model"
@@ -127,11 +128,20 @@ func readPhoto(r *http.Request) (*repository.Photo, error) {
 	return &repository.Photo{ContentType: contentType, Data: data}, nil
 }
 
-func ncToday(now time.Time) model.Date {
-	loc, err := time.LoadLocation("America/New_York")
+// ncLocation is loaded once at startup. The zone database is embedded, so a
+// failure here is a build problem and stops the process rather than falling
+// back to a fixed offset.
+var ncLocation = mustLoadLocation("America/New_York")
+
+func mustLoadLocation(name string) *time.Location {
+	loc, err := time.LoadLocation(name)
 	if err != nil {
-		loc = time.FixedZone("EST", -5*60*60)
+		panic("load time zone " + name + ": " + err.Error())
 	}
-	local := now.In(loc)
+	return loc
+}
+
+func ncToday(now time.Time) model.Date {
+	local := now.In(ncLocation)
 	return model.Date{Year: local.Year(), Month: local.Month(), Day: local.Day()}
 }

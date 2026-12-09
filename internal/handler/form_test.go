@@ -65,3 +65,23 @@ func TestParseEntryFormAcceptsToday(t *testing.T) {
 		t.Fatalf("visited = %s", input.VisitedOn)
 	}
 }
+
+func TestNCTodayUsesEasternTime(t *testing.T) {
+	tests := []struct {
+		name string
+		now  time.Time
+		want string
+	}{
+		{"EST before local midnight", time.Date(2026, 1, 15, 4, 59, 0, 0, time.UTC), "2026-01-14"},
+		{"EST after local midnight", time.Date(2026, 1, 15, 5, 0, 0, 0, time.UTC), "2026-01-15"},
+		{"EDT before local midnight", time.Date(2026, 7, 15, 3, 59, 0, 0, time.UTC), "2026-07-14"},
+		{"EDT after local midnight", time.Date(2026, 7, 15, 4, 0, 0, 0, time.UTC), "2026-07-15"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := ncToday(tt.now).String(); got != tt.want {
+				t.Fatalf("ncToday(%s) = %s, want %s", tt.now, got, tt.want)
+			}
+		})
+	}
+}
