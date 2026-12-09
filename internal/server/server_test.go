@@ -86,6 +86,7 @@ func TestCrossOriginProtection(t *testing.T) {
 	for name, headers := range map[string]map[string]string{
 		"same origin":    {"Origin": "http://example.test"},
 		"fetch metadata": {"Sec-Fetch-Site": "same-origin"},
+		"no headers":     {},
 	} {
 		before := len(logs.entries)
 		rec := postFormWithHeaders(t, router, path, map[string]string{"visited_on": "2026-10-01"}, headers)
